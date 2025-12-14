@@ -1,26 +1,27 @@
 import OpenAI from 'openai';
 import { OpenAIStream, StreamingTextResponse } from 'ai';
+import { handleApiError } from '@/utils';
+import { getModelConfig } from '@/config';
 
-export const dynamic = 'force-dynamic'
+export const dynamic = 'force-dynamic';
 
 const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY!,
+  apiKey: getModelConfig().apiKey,
 });
 
 export async function POST(req: Request) {
-    // Extract the `messages` from the body of the request
+  try {
     const { messages } = await req.json();
 
-    // Request the OpenAI API for the response based on the prompt
     const response = await openai.chat.completions.create({
-        model: 'gpt-3.5-turbo',
-        stream: true,
-        messages: messages,
+      model: getModelConfig().model,
+      stream: true,
+      messages,
     });
 
-    // Convert the response into a friendly text-stream
     const stream = OpenAIStream(response);
-
-    // Respond with the stream
     return new StreamingTextResponse(stream);
+  } catch (error) {
+    return handleApiError(error);
+  }
 }
